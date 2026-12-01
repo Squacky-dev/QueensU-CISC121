@@ -1,5 +1,6 @@
 import gradio as gr
 
+
 class Item:
     def __init__(self, label, weight, fragility):
         #upon creation of each object, a constant private label, weight, and fragility is set
@@ -27,11 +28,14 @@ class Item:
         self.__priority = priority
 
 class ItemHandler:
-    def __init__(self, maxWeight):
-        #upon creation of object, an empty list is created to represent the list of items
+    def __init__(self, maxWeight, packing):
+        #upon creation of object, an empty list is created to represent the list of items and sorted items
         #A maxWeight variable is also created to represent the max weight someone can carry
+        #A packing variable is also created to represent whether they are packing or unpacking
         self.__items = []
+        self.__sortedItems = []
         self.__maxWeight = maxWeight
+        self.__packing = packing
 
     def add_item(self, item):
         #adds a given item to the list of items
@@ -59,7 +63,59 @@ class ItemHandler:
 
         item.set_priority(priorityScore)
 
+    def merge_sort(self, arr):
+        length = len(arr)
+        if length <= 1:
+            #base case
+            return arr
+
+        mid = length//2
+        #splits the array in half
+        left = self.merge_sort(arr[:mid])
+        right = self.merge_sort(arr[mid:])
+
+        return self.merge(left, right)
+
+
+    def merge(self, left, right):
+        result = []
+        #new array is created
+        i = j = 0
+        while i < len(left) and j < len(right):
+        # goes through elems in left and right
+            leftScore = left[i].get_priority()
+            rightScore = right[j].get_priority()
+            #gets the priority scores for the current elements
+            if self.__packing:
+            #changes whether sorting in ascending or descending depending on packing
+                if (leftScore <= rightScore):
+                    result.append(left[i])
+                    i += 1
+                else:
+                    result.append(right[j])
+                    j += 1
+            else:
+                if (leftScore >= rightScore):
+                    result.append(left[i])
+                    i += 1
+                else:
+                    result.append(right[j])
+                    j += 1
+
+        result.extend(left[i:])
+        result.extend(right[j:])
+
+        self.__sortedItems = result
+        return result
 
     def get_items(self):
         #gets the list of items
         return self.__items
+
+    def set_packing(self, packing):
+        #set whether packing(true) or unpacking(false)
+        self.__packing = packing
+
+    def get_sortedItems(self):
+        #get the list of sorted items
+        return self.__sortedItems
