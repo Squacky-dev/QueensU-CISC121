@@ -1,4 +1,83 @@
 import gradio as gr
+class GUI:
+    def __init__(self):
+        with gr.Blocks() as demo:
+            with gr.Row():
+                # splits the display into 2 rows, one for input and one for sorting display
+                with gr.Column():
+                    #Input Section
+                    gr.Markdown("### 1. Add an Item") #adds a title for this section
+                    labelInput = gr.Textbox(label="Item Label") #allows the user to input the label of the item
+                    with gr.Row():
+                        #allows the user to input the weight of the item
+                        weightInput = gr.Number(
+                            label="Weight",
+                            minimum = 0)
+                        #allows the user to select the fragility of the item from 1-5
+                        fragilityInput = gr.Slider(
+                            label="Fragility(1 = Sturdy, 5 = Very Fragile)",
+                            minimum = 1,
+                            maximum = 5,
+                            step = 1)
+
+                    with gr.Row():
+                        #allows the user to interact with add the item and clear the items
+                        addBtn = gr.Button("Add Item")
+                        clearBtn = gr.Button("Clear Items")
+
+                    #Packing Settings section
+                    gr.Markdown("### 2. Packing Settings") #adds a title for this section
+                    with gr.Row():
+                        #allows the user to choose whether they are packing or unpacking
+                        modeInput = gr.Radio(
+                            label="Are you packing or unpacking?",
+                            choices=["Packing", "Unpacking"]
+                        )
+                        #allows the user to input the max weight they can carry
+                        maxWeightInput = gr.Number(
+                            label="Max weight you can carry in one go?",
+                            minimum=0
+                        )
+                    with gr.Row():
+                        #allows the user to sort the items
+                        sortBtn = gr.Button("Sort Items")
+
+
+            #This is triggered when addBtn is clicked
+            addBtn.click(
+                fn=self.addItem,
+                inputs=[labelInput, weightInput, fragilityInput],
+                outputs=None #will be changed when button logic is added
+            )
+
+            #This is triggered when clearBtn is clicked
+            clearBtn.click(
+                fn=self.clearItems,
+                inputs=None,
+                outputs=None #will be changed when button logic is added
+            )
+
+            #This is triggered when sortBtn is clicked
+            sortBtn.click(
+                fn=self.sortItems,
+                inputs=[modeInput, maxWeightInput],
+                outputs=None #will be changed when button logic is added
+            )
+
+
+
+        demo.launch()
+
+
+
+    def addItem(self):
+        pass
+
+    def clearItems(self):
+        pass
+
+    def sortItems(self):
+        pass
 
 
 class Item:
