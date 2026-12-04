@@ -1,17 +1,26 @@
 import gradio as gr
 class GUI:
     def __init__(self):
+        self.handler = ItemHandler() #initialized the item handler
         with gr.Blocks() as demo:
+            #adds a title for the GUI
+            gr.Markdown("# Move-In Packing Priority")
+            gr.Markdown("Add items, choose your packing/unpacking mode and max carry weight, then sort.")
+
             with gr.Row():
                 # splits the display into 2 rows, one for input and one for sorting display
                 with gr.Column():
                     #Input Section
                     gr.Markdown("### 1. Add an Item") #adds a title for this section
-                    labelInput = gr.Textbox(label="Item Label") #allows the user to input the label of the item
+                    labelInput = gr.Textbox( #allows the user to input the label of the item
+                        label="Item Label",
+                        placeholder="e.g. Books",
+                    )
                     with gr.Row():
                         #allows the user to input the weight of the item
                         weightInput = gr.Number(
                             label="Weight",
+                            value=None,
                             minimum = 0)
                         #allows the user to select the fragility of the item from 1-5
                         fragilityInput = gr.Slider(
@@ -24,6 +33,14 @@ class GUI:
                         #allows the user to interact with add the item and clear the items
                         addBtn = gr.Button("Add Item")
                         clearBtn = gr.Button("Clear Items")
+
+                    gr.Markdown("### Current Items") #adds a title
+                    #adds a table to display the current items to the user
+                    itemsTable = gr.DataFrame(
+                        headers=["Label", "Weight", "Fragility"],
+                        datatype=["str", "number", "number"],
+                        interactive=False
+                    )
 
                     #Packing Settings section
                     gr.Markdown("### 2. Packing Settings") #adds a title for this section
@@ -42,24 +59,32 @@ class GUI:
                         #allows the user to sort the items
                         sortBtn = gr.Button("Sort Items")
 
+                    #adds a text box to display information to the user
+                    #(such as whether they have not added a valid label)
+                    statusBox = gr.Textbox(
+                        label="Input / Sort Status",
+                        value="No items added yet",
+                        interactive=False
+                    )
+
 
             #This is triggered when addBtn is clicked
             addBtn.click(
-                fn=self.addItem,
+                fn=self.add_item,
                 inputs=[labelInput, weightInput, fragilityInput],
-                outputs=None #will be changed when button logic is added
+                outputs=[itemsTable, statusBox, labelInput, weightInput, fragilityInput]
             )
 
             #This is triggered when clearBtn is clicked
             clearBtn.click(
-                fn=self.clearItems,
+                fn=self.clear_items,
                 inputs=None,
-                outputs=None #will be changed when button logic is added
+                outputs=[itemsTable,statusBox]
             )
 
             #This is triggered when sortBtn is clicked
             sortBtn.click(
-                fn=self.sortItems,
+                fn=self.sort_items,
                 inputs=[modeInput, maxWeightInput],
                 outputs=None #will be changed when button logic is added
             )
@@ -68,16 +93,52 @@ class GUI:
 
         demo.launch()
 
+    def add_item(self, label, weight, fragility):
+        # Validate and append a new item, and then clear the input fields.
 
+        if label == "":
+            return (
+                self.convert_items(),
+                "Please enter an item label before adding.",
+                gr.skip,
+                gr.skip,
+                gr.skip
+            )
+        cleanLabel = label.strip()
 
-    def addItem(self):
+        if weight is None or weight == 0.0:
+            return (
+                self.convert_items(),
+                "Please enter a weight greater than 0.",
+                gr.skip,
+                gr.skip,
+                gr.skip
+            )
+
+        self.handler.add_new_item(cleanLabel, weight, fragility)
+        return (
+            self.convert_items(),
+            f"Added '{cleanLabel}' ({len(self.handler.get_items())} total item(s)).",
+            "",     # reset label Textbox
+            None,   # reset weight Number
+            1,      # reset fragility slider to 1
+            )
+
+    def clear_items(self):
+        # reset the items list and preview table
+        self.handler.clear_items()
+        return (
+            [], "Cleared all items."
+        )
+
+    def sort_items(self):
         pass
 
-    def clearItems(self):
-        pass
-
-    def sortItems(self):
-        pass
+    def convert_items(self):
+        #returns all items label,weight, and fragility to be displayed
+        items = self.handler.get_items()
+        return [[item.get_label(), item.get_weight(), item.get_fragility()]
+                for item in items]
 
 
 class Item:
@@ -116,9 +177,17 @@ class ItemHandler:
         self.__maxWeight = maxWeight
         self.__packing = packing
 
-    def add_item(self, item):
-        #adds a given item to the list of items
-        self.__items.append(item)
+    def clear_items(self):
+        #removes all the stored items
+        self.__items = []
+
+    def add_new_item(self, label, weight, fragility):
+        #adds an item to items given its attributes
+        self.__items.append(Item(label, weight, fragility))
+
+    # def add_item(self, item):
+    #     #adds a given item to the list of items
+    #     self.__items.append(item)
 
     def calculate_item_priority(self, item):
         weight = item.get_weight()
@@ -194,6 +263,10 @@ class ItemHandler:
     def set_packing(self, packing):
         #set whether packing(true) or unpacking(false)
         self.__packing = packing
+
+    def set_max_weight(self, maxWeight):
+        #set the max weight
+        self.__maxWeight = maxWeight
 
     def get_sortedItems(self):
         #get the list of sorted items
