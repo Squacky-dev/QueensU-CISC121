@@ -229,6 +229,15 @@ class ItemHandler:
         #adds an item to items given its attributes
         self.__items.append(Item(label, weight, fragility))
 
+    def item_to_snapshot(self, item):
+        # converts the given item to a dictionary of relevant information so the snapshots are not a shared reference
+        return {
+            "label": item.get_label(),
+            "score": item.get_priority(),
+            "weight": item.get_weight(),
+            "fragility": item.get_fragility()
+        }
+
     # def add_item(self, item):
     #     #adds a given item to the list of items
     #     self.__items.append(item)
@@ -255,7 +264,7 @@ class ItemHandler:
 
         item.set_priority(priorityScore)
 
-    def merge_sort(self, arr):
+    def merge_sort(self, arr, steps):
         length = len(arr)
         if length <= 1:
             #base case
@@ -263,39 +272,94 @@ class ItemHandler:
 
         mid = length//2
         #splits the array in half
-        left = self.merge_sort(arr[:mid])
-        right = self.merge_sort(arr[mid:])
+        left = self.merge_sort(arr[:mid], steps)
+        right = self.merge_sort(arr[mid:], steps)
 
-        return self.merge(left, right)
+        return self.merge(left, right, steps)
 
 
-    def merge(self, left, right):
+    def merge(self, left, right, steps):
         result = []
         #new array is created
         i = j = 0
         while i < len(left) and j < len(right):
         # goes through elems in left and right
-            leftScore = left[i].get_priority()
-            rightScore = right[j].get_priority()
+            leftItem = left[i]
+            rightItem = right[j]
+            leftScore = leftItem.get_priority()
+            rightScore = rightItem.get_priority()
             #gets the priority scores for the current elements
+
+            #record the comparison before choosing (GUI)
+            steps.append({
+                "event": "compare",
+                "caption": f"Comparing '{leftItem.get_label()}' ({leftScore})"
+                           f" vs '{rightItem.get_label()}' ({rightScore})",
+                "comparing": [leftItem.get_label(), rightItem.get_label()],
+                "placedLabel": None,
+                "index": steps[-1].get("index")+1
+            })
+
             if self.__packing:
             #changes whether sorting in ascending or descending depending on packing
                 if (leftScore <= rightScore):
-                    result.append(left[i])
+                    chosen = leftItem
                     i += 1
                 else:
-                    result.append(right[j])
+                    chosen = rightItem
                     j += 1
             else:
                 if (leftScore >= rightScore):
-                    result.append(left[i])
+                    chosen = leftItem
                     i += 1
                 else:
-                    result.append(right[j])
+                    chosen = rightItem
                     j += 1
 
-        result.extend(left[i:])
-        result.extend(right[j:])
+            result.append(chosen)
+
+            #record the placement of the item (GUI)
+            steps.append({
+                "event": "place",
+                "caption": f"Placed '{chosen.get_label()}' ({chosen.get_priority()})",
+                "comparing": None,
+                "placedLabel": chosen.get_label(),
+                "index": steps[-1].get("index")+1
+            })
+
+
+        # result.extend(left[i:])
+        # result.extend(right[j:])
+
+        while i < len(left):
+            #drains the remaining elements from left
+            chosen = left[i]
+            i += 1
+            result.append(chosen)
+
+            #records each placement while draining (GUI)
+            steps.append({
+                "event": "place",
+                "caption": f"Right half finished, placed remaining '{chosen.get_label()}' ({chosen.get_priority()})",
+                "comparing": None,
+                "placedLabel": chosen.get_label(),
+                "index": steps[-1].get("index")+1
+            })
+
+        while j < len(right):
+            #drains the remaining elements from right
+            chosen = right[j]
+            j += 1
+            result.append(chosen)
+
+            #records each placement while draining (GUI)
+            steps.append({
+                "event": "place",
+                "caption": f"Left half finished, placed remaining '{chosen.get_label()}' ({chosen.get_priority()})",
+                "comparing": None,
+                "placedLabel": chosen.get_label(),
+                "index": steps[-1].get("index")+1
+            })
 
         self.__sortedItems = result
         return result
