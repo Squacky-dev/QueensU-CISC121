@@ -67,6 +67,30 @@ class GUI:
                         interactive=False
                     )
 
+                with gr.Column():
+                    gr.Markdown("## Sorting Visualization") #creates a title for this section
+
+                    with gr.Row():
+                        #allows the user to see the previous step in the sort
+                        prevBtn = gr.Button("Previous Step")
+                        #allows the user to see the next step in the sort
+                        nextBtn = gr.Button("Next Step")
+                        #allows the user to see what step they are on and how many steps there are
+                        stepCounter = gr.Markdown("Step 0 of 0")
+
+                    with gr.Row():
+                        #HTML for visualizing steps in the sort
+                        visualStage = gr.HTML("<p>Click <b>Sort Items</b> to generate merge steps.</p>")
+
+                    with gr.Row():
+                        gr.Markdown("### Final Ordered List") #title for this section
+
+                    with gr.Row():
+                        #adds a table to display the final list of items
+                        finalTable = gr.DataFrame(
+                            headers=["Order", "Label", "Priority Score", "Weight", "Fragility"],
+                            interactive=False
+                        )
 
             #This is triggered when addBtn is clicked
             addBtn.click(
@@ -87,6 +111,20 @@ class GUI:
                 fn=self.sort_items,
                 inputs=[modeInput, maxWeightInput],
                 outputs=None #will be changed when button logic is added
+            )
+
+            #This is triggered when prevBtn is clicked
+            prevBtn.click(
+                fn=self.on_prev_step,
+                inputs=None, #will be changed when functionality is added
+                outputs=None, #will be changed when functionality is added
+            )
+
+            #This is triggered when nextBtn is clicked
+            nextBtn.click(
+                fn=self.on_next_step,
+                inputs=None, #will be changed when functionality is added
+                outputs=None, #will be changed when functionality is added
             )
 
 
@@ -134,6 +172,12 @@ class GUI:
     def sort_items(self):
         pass
 
+    def on_prev_step(self, steps, index):
+        pass
+
+    def on_next_step(self, steps, index):
+        pass
+
     def convert_items(self):
         #returns all items label,weight, and fragility to be displayed
         items = self.handler.get_items()
@@ -168,7 +212,7 @@ class Item:
         self.__priority = priority
 
 class ItemHandler:
-    def __init__(self, maxWeight, packing):
+    def __init__(self, maxWeight=50, packing=True):
         #upon creation of object, an empty list is created to represent the list of items and sorted items
         #A maxWeight variable is also created to represent the max weight someone can carry
         #A packing variable is also created to represent whether they are packing or unpacking
