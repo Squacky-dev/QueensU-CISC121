@@ -21,7 +21,9 @@ class GUI:
                         weightInput = gr.Number(
                             label="Weight",
                             value=None,
-                            minimum = 0)
+                            minimum = 0,
+                            placeholder="kg"
+                        )
                         #allows the user to select the fragility of the item from 1-5
                         fragilityInput = gr.Slider(
                             label="Fragility(1 = Sturdy, 5 = Very Fragile)",
@@ -53,7 +55,8 @@ class GUI:
                         #allows the user to input the max weight they can carry
                         maxWeightInput = gr.Number(
                             label="Max weight you can carry in one go?",
-                            minimum=0
+                            minimum=0,
+                            placeholder="kg"
                         )
                     with gr.Row():
                         #allows the user to sort the items
@@ -137,23 +140,23 @@ class GUI:
     def add_item(self, label, weight, fragility):
         # Validate and append a new item, and then clear the input fields.
 
-        if label == "":
+        cleanLabel = label.strip()
+        if cleanLabel == "":
             return (
                 self.convert_items(),
                 "Please enter an item label before adding.",
-                gr.skip,
-                gr.skip,
-                gr.skip
+                label,
+                weight,
+                fragility
             )
-        cleanLabel = label.strip()
 
-        if weight is None or weight == 0.0:
+        if weight is None or weight <= 0.0:
             return (
                 self.convert_items(),
                 "Please enter a weight greater than 0.",
-                gr.skip,
-                gr.skip,
-                gr.skip
+                label,
+                weight,
+                fragility
             )
 
         self.handler.add_new_item(cleanLabel, weight, fragility)
@@ -173,15 +176,21 @@ class GUI:
         )
 
     def sort_items(self, packing, maxWeight):
-        if not self.handler.get_items():
-            #if there are no items
+        if len(self.handler.get_items()) < 2:
+            #if there are less than 2 items
             counter, html = self.render_step_visualization([], 0)
-            return [], 0, counter, html, [], "Add at least 1 items before sorting."
+            return [], 0, counter, html, [], "Add at least 2 items before sorting."
 
-        if maxWeight == 0.0 or maxWeight == None:
-            #if invalid max weight
+        lowestMaxWeight = self.handler.get_lowest_max_weight()
+        if maxWeight < lowestMaxWeight or maxWeight == None:
+            #if max weight is less than the heaviest item (i.e. they are unable to carry all the items)
             counter, html = self.render_step_visualization([], 0)
-            return [], 0, counter, html, [], "Enter a max carry weight greater than 0.."
+            return [], 0, counter, html, [], f"Enter a max carry weight greater than {lowestMaxWeight}."
+
+        if packing == None:
+            #if user does not select whether they are packing or unpacking
+            counter, html = self.render_step_visualization([], 0)
+            return [], 0, counter, html, [], "Chose whether you are packing or unpacking"
 
         #set packing and max weight
         self.handler.set_max_weight(maxWeight)
@@ -388,6 +397,10 @@ class ItemHandler:
             "weight": item.get_weight(),
             "fragility": item.get_fragility()
         }
+
+    def get_lowest_max_weight(self):
+        #gets the weight of the heavies item
+        return max([item.get_weight() for item in self.__items])
 
     def calculate_item_priority(self, item):
         weight = item.get_weight()
