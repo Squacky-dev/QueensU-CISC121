@@ -363,7 +363,7 @@ class Item:
         self.__priority = priority
 
 class ItemHandler:
-    def __init__(self, maxWeight=50, packing=True):
+    def __init__(self, maxWeight=50, packing="Packing"):
         #upon creation of object, an empty list is created to represent the list of items and sorted items
         #A maxWeight variable is also created to represent the max weight someone can carry
         #A packing variable is also created to represent whether they are packing or unpacking
@@ -453,9 +453,10 @@ class ItemHandler:
                 "mergedSoFar": [self.item_to_snapshot(i) for i in result]
             })
 
-            if self.__packing:
+            # noinspection PyUnreachableCode
+            if (self.__packing == "Packing"):
             #changes whether sorting in ascending or descending depending on packing
-                if (leftScore >= rightScore):
+                if (leftScore <= rightScore):
                     chosen = leftItem
                     other = rightItem
                     i += 1
@@ -464,7 +465,7 @@ class ItemHandler:
                     other = leftItem
                     j += 1
             else:
-                if (leftScore <= rightScore):
+                if (leftScore >= rightScore):
                     chosen = leftItem
                     other = rightItem
                     i += 1
