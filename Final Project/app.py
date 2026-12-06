@@ -200,7 +200,6 @@ class GUI:
         counter, html = self.render_step_visualization(steps, 0)
         return steps, 0, counter, html, finalItems, f"Sorted {len(finalItems)} item(s) in {len(steps)} steps."
 
-
     def on_prev_step(self, steps, index):
         if not steps:
             #if the user hasn't asked to sort the items
@@ -218,6 +217,7 @@ class GUI:
         nextIndex = min(len(steps)-1, index+1) #to prevent going over the max steps
         counter, html = self.render_step_visualization(steps, nextIndex) #displays the next step
         return nextIndex, counter, html
+
 
     def render_step_visualization(self, steps, index):
         if not steps:
@@ -259,7 +259,8 @@ class GUI:
         if cardsMergedHTML:
             #creates a container for the merged cards so they don't overflow off of the screen
             cardsMergedContainer = (
-                "<div style= 'display: flex; flex-wrap; gap: 10px; margin-top: 10px;'>"
+                "<div style='box-sizing: border-box; display: flex; flex-direction: row;"
+                "flex-wrap: wrap; gap: 10px; margin-top: 8px; width: 100%;'>"
                 + "".join(cardsMergedHTML)
                 + "</div>"
             )
@@ -270,7 +271,8 @@ class GUI:
         if cardsComparedHTML:
             #creates a container for the compared or waiting cards so they don't overflow off the screen
             cardsComparedContainer = (
-                "<div style= 'display: flex; flex-wrap; gap: 10px; margin-top: 10px;'>"
+                "<div style='box-sizing: border-box; display: flex; flex-direction: row;"
+                "flex-wrap: wrap; gap: 10px; margin-top: 8px; width: 100%;'>"
                 + "".join(cardsComparedHTML)
                 + "</div>"
             )
@@ -280,7 +282,8 @@ class GUI:
         caption = step.get("caption")
         #displays the caption up top, then the merged cards, then the currently comparing or waiting cards
         html = f"""
-        <div style="border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px;">
+        <div style="box-sizing: border-box; width: 100%; max-width: 100%;
+         border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px;">
             <div style="font-size: 14px; font-weight: 600;">{caption}</div>
             
             <div style="font-size: 13px; font-weight: 700; color: #cbd5e1;">Merged So Far</div>
@@ -311,9 +314,12 @@ class GUI:
         <div style="
             border: 2px solid {borderColor};
             background-color: {backgroundColor};
+            box-sizing: border-box;
+            overflow-wrap: anywhere;
             border-radius: 10px;
             padding: 10px 14px;
-            min-width: 145px;
+            min-width: 80px;
+            max-width: 145px;
 
         ">
             <div style="font-size: 12px; font-weight: 600;">{badge}</div>
