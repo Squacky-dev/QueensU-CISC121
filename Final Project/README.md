@@ -27,3 +27,6 @@ The app will then display the sorted order and the steps that were taken while s
 I have chose to use merge sort for this algorithm because it is a stable sorting algorithm,
 and because the merging should be clearer to display to the user, 
 instead of quick sorts pivots which could become confusing when displayed to the user.
+
+## Demo
+See Demo Screenshots folder for screenshots of a demo run and screenshots of some edge case tests.
