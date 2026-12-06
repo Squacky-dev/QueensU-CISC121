@@ -111,9 +111,9 @@ class GUI:
 
             #This is triggered when sortBtn is clicked
             sortBtn.click(
-                fn=self.sample_sort, #sample sort algorithm to get the visuals implemented with a consistent dataset
+                fn=self.sort_items,
                 inputs=[modeInput, maxWeightInput],
-                outputs=[stepsState, stepIndexState, stepCounter, visualStage, finalTable]
+                outputs=[stepsState, stepIndexState, stepCounter, visualStage, finalTable, statusBox]
             )
 
             #This is triggered when prevBtn is clicked
@@ -172,8 +172,34 @@ class GUI:
             [], "Cleared all items."
         )
 
-    def sort_items(self):
-        pass
+    def sort_items(self, packing, maxWeight):
+        if not self.handler.get_items():
+            #if there are no items
+            counter, html = self.render_step_visualization([], 0)
+            return [], 0, counter, html, [], "Add at least 1 items before sorting."
+
+        if maxWeight == 0.0 or maxWeight == None:
+            #if invalid max weight
+            counter, html = self.render_step_visualization([], 0)
+            return [], 0, counter, html, [], "Enter a max carry weight greater than 0.."
+
+        #set packing and max weight
+        self.handler.set_max_weight(maxWeight)
+        self.handler.set_packing(packing)
+
+        #calculates all the item priorities
+        self.handler.calculate_items_priorities()
+
+        #returns the result array into result, and steps into steps
+        result, steps = self.handler.merge_sort(self.handler.get_items(),[])
+        finalItems = [
+            #the index, label, priority, weight, and fragility of the sorted items in a table for finalTable
+            [i, item.get_label(), round(item.get_priority(), 1), item.get_weight(), item.get_fragility()]
+            for i, item in enumerate(result, start=1)
+        ]
+        counter, html = self.render_step_visualization(steps, 0)
+        return steps, 0, counter, html, finalItems, f"Sorted {len(finalItems)} item(s) in {len(steps)} steps."
+
 
     def on_prev_step(self, steps, index):
         if not steps:
@@ -183,7 +209,6 @@ class GUI:
         prevIndex = max(0, index-1) #makes it so you cant go to a negative index
         counter, html = self.render_step_visualization(steps, prevIndex) #displays the previous step
         return prevIndex, counter, html
-
 
     def on_next_step(self, steps, index):
         if not steps:
@@ -299,74 +324,11 @@ class GUI:
         """
         )
 
-
     def convert_items(self):
         #returns all items label,weight, and fragility to be displayed
         items = self.handler.get_items()
         return [[item.get_label(), item.get_weight(), item.get_fragility()]
                 for item in items]
-
-    #temporary sort to test the output GUI before linking it to the real sorting algorithm
-    def sample_sort(self, packing, maxWeight):
-        sampleItems = [
-            {"label": "Mugs", "score": 92.0, "weight": 6.0, "fragility": 5},
-            {"label": "Books", "score": 18.5, "weight": 35.0, "fragility": 1},
-            {"label": "Lamp", "score": 68.0, "weight": 8, "fragility": 3},
-        ]
-
-        sortedItems = sorted(sampleItems, key=lambda x: x["score"], reverse=True)
-
-        first, second, third = sortedItems[0], sortedItems[1], sortedItems[2]
-
-        steps = [
-            {
-                "event": "compare",
-                "caption": (
-                    f"[{packing}] Comparing '{first['label']}' ({first['score']:.1f}) "
-                    f"and '{second['label']}' ({second['score']:.1f})."
-                ),
-                "comparing": [first["label"], second["label"]],
-                "comparingItems": [dict(first), dict(second)],
-                "placedLabel": None,
-                "mergedSoFar": [],
-            },
-            {
-                "event": "place",
-                "caption": (
-                    f"Placed '{first['label']}' first; '{second['label']}' is still waiting."
-                ),
-                "comparing": [second["label"]],
-                "comparingItems": [dict(second)],
-                "placedLabel": first["label"],
-                "mergedSoFar": [dict(first)],
-            },
-            {
-                "event": "place",
-                "caption": (
-                    f"Placed '{second['label']}' next; '{third['label']}' is waiting to be placed."
-                ),
-                "comparing": [third["label"]],
-                "comparingItems": [],
-                "placedLabel": second["label"],
-                "mergedSoFar": [dict(first), dict(second)],
-            },
-            {
-                "event": "place",
-                "caption": f"Placed '{third['label']}' last.",
-                "comparing": None,
-                "comparingItems": [],
-                "placedLabel": third["label"],
-                "mergedSoFar": [dict(x) for x in sortedItems],
-            },
-        ]
-
-        finalItems = [
-            [i, item["label"], item["score"], item["weight"], item["fragility"]]
-            for i, item in enumerate(sortedItems, start=1)
-        ]
-        counter, html = self.render_step_visualization(steps, 0)
-        return steps, 0, counter, html, finalItems
-
 
 class Item:
     def __init__(self, label, weight, fragility):
@@ -421,10 +383,6 @@ class ItemHandler:
             "fragility": item.get_fragility()
         }
 
-    # def add_item(self, item):
-    #     #adds a given item to the list of items
-    #     self.__items.append(item)
-
     def calculate_item_priority(self, item):
         weight = item.get_weight()
         fragility = item.get_fragility()
@@ -447,19 +405,23 @@ class ItemHandler:
 
         item.set_priority(priorityScore)
 
+    def calculate_items_priorities(self):
+        for item in self.__items:
+            self.calculate_item_priority(item)
+
     def merge_sort(self, arr, steps):
         length = len(arr)
         if length <= 1:
             #base case
-            return arr
+            return arr, steps
 
         mid = length//2
         #splits the array in half
-        left = self.merge_sort(arr[:mid], steps)
-        right = self.merge_sort(arr[mid:], steps)
+        left, _ = self.merge_sort(arr[:mid], steps)
+        right, _ = self.merge_sort(arr[mid:], steps)
+
 
         return self.merge(left, right, steps)
-
 
     def merge(self, left, right, steps):
         result = []
@@ -469,6 +431,7 @@ class ItemHandler:
         # goes through elems in left and right
             leftItem = left[i]
             rightItem = right[j]
+
             leftScore = leftItem.get_priority()
             rightScore = rightItem.get_priority()
             #gets the priority scores for the current elements
@@ -476,17 +439,17 @@ class ItemHandler:
             #record the comparison before choosing (GUI)
             steps.append({
                 "event": "compare",
-                "caption": f"Comparing '{leftItem.get_label()}' ({leftScore})"
-                           f" vs '{rightItem.get_label()}' ({rightScore})",
+                "caption": f"[{self.__packing}]Comparing '{leftItem.get_label()}' ({leftScore:.1f})"
+                           f" vs '{rightItem.get_label()}' ({rightScore:.1f})",
                 "comparing": [leftItem.get_label(), rightItem.get_label()],
-                "comparingItems": [leftItem, rightItem],
+                "comparingItems": [self.item_to_snapshot(leftItem), self.item_to_snapshot(rightItem)],
                 "placedLabel": None,
                 "mergedSoFar": [self.item_to_snapshot(i) for i in result]
             })
 
             if self.__packing:
             #changes whether sorting in ascending or descending depending on packing
-                if (leftScore <= rightScore):
+                if (leftScore >= rightScore):
                     chosen = leftItem
                     other = rightItem
                     i += 1
@@ -495,7 +458,7 @@ class ItemHandler:
                     other = leftItem
                     j += 1
             else:
-                if (leftScore >= rightScore):
+                if (leftScore <= rightScore):
                     chosen = leftItem
                     other = rightItem
                     i += 1
@@ -509,16 +472,12 @@ class ItemHandler:
             #record the placement of the item (GUI)
             steps.append({
                 "event": "place",
-                "caption": f"Placed '{chosen.get_label()}' ({chosen.get_priority()})",
+                "caption": f"Placed '{chosen.get_label()}' ({chosen.get_priority():.1f})",
                 "comparing": None,
-                "comparingItems": [other],
+                "comparingItems": [self.item_to_snapshot(other)],
                 "placedLabel": chosen.get_label(),
                 "mergedSoFar": [self.item_to_snapshot(i) for i in result]
             })
-
-
-        # result.extend(left[i:])
-        # result.extend(right[j:])
 
         while i < len(left):
             #drains the remaining elements from left
@@ -529,7 +488,7 @@ class ItemHandler:
             #records each placement while draining (GUI)
             steps.append({
                 "event": "place",
-                "caption": f"Right half finished, placed remaining '{chosen.get_label()}' ({chosen.get_priority()})",
+                "caption": f"Right half finished, placed remaining '{chosen.get_label()}' ({chosen.get_priority():.1f})",
                 "comparing": None,
                 "comparingItems": [],
                 "placedLabel": chosen.get_label(),
@@ -545,15 +504,14 @@ class ItemHandler:
             #records each placement while draining (GUI)
             steps.append({
                 "event": "place",
-                "caption": f"Left half finished, placed remaining '{chosen.get_label()}' ({chosen.get_priority()})",
+                "caption": f"Left half finished, placed remaining '{chosen.get_label()}' ({chosen.get_priority():.1f})",
                 "comparing": None,
                 "comparingItems": [],
                 "placedLabel": chosen.get_label(),
                 "mergedSoFar": [self.item_to_snapshot(i) for i in result]
             })
 
-        self.__sortedItems = result
-        return result
+        return result, steps
 
     def get_items(self):
         #gets the list of items
