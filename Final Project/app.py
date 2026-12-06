@@ -1,4 +1,6 @@
 import gradio as gr
+import os
+
 class GUI:
     def __init__(self):
         self.handler = ItemHandler() #initialized the item handler
@@ -133,9 +135,10 @@ class GUI:
                 outputs=[stepIndexState, stepCounter, visualStage]
             )
 
-
-
-        demo.launch()
+        demo.launch(
+            server_name="0.0.0.0",
+            server_port=int(os.environ.get("PORT", 7860))
+        )
 
     def add_item(self, label, weight, fragility):
         # Validate and append a new item, and then clear the input fields.
@@ -548,3 +551,7 @@ class ItemHandler:
     def get_sortedItems(self):
         #get the list of sorted items
         return self.__sortedItems
+
+
+#launch
+demoGUI = GUI()
